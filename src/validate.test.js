@@ -1096,6 +1096,13 @@ describe("validateReportingEvent", () => {
       expect(result.valid).toBe(true);
     });
 
+    test("accepts an application with the optional crn", () => {
+      const result = validate({
+        applications: [{ ...application, crn: "1100014934" }],
+      });
+      expect(result.valid).toBe(true);
+    });
+
     test("normalises the application dates (converts to Date objects)", () => {
       const result = validate({ applications: [application] });
       const [validated] = result.value.eventData.applications;

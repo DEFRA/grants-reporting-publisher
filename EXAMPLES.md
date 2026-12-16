@@ -220,6 +220,7 @@ const unsubmittedApplicationsEvent = {
         applicationType: "woodland",
         applicationId: "ABC-123-XYZ", // optional
         sbi: "106284736",
+        crn: "1100014934", // optional
         grantVersion: "1.2.0",
         createdAt: "2026-11-02T09:14:22.000Z",
         lastModifiedAt: "2026-12-13T16:40:05.000Z",

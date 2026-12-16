@@ -93,6 +93,7 @@ const unsubmittedApplicationsEventSchema = Joi.object({
         applicationType: Joi.string().required(),
         applicationId: Joi.string().optional(),
         sbi: accountId.required(),
+        crn: accountId.optional(),
         grantVersion: Joi.string().required(),
         createdAt: Joi.date().iso().required(),
         lastModifiedAt: Joi.date().iso().required(),
