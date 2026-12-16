@@ -1,5 +1,11 @@
 # @defra/grants-reporting-publisher
 
+## 1.3.0
+
+### Minor Changes
+
+- 92cdf32: Add support for unsubmitted applications snapshot event
+
 ## 1.2.0
 
 ### Minor Changes
