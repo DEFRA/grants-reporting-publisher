@@ -66,7 +66,7 @@ describe("publishAuditEvent", () => {
       await publishReportingEvent(eventWithoutVersion, baseConfig);
       const cmdArg = PublishCommand.mock.calls[0][0];
       const msg = JSON.parse(cmdArg.Message);
-      expect(msg.version).toBe("1.2.0");
+      expect(msg.version).toBe("1.3.0");
     });
 
     test("applies config version when not set in event", async () => {

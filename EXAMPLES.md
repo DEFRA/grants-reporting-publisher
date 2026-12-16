@@ -15,6 +15,7 @@ import {
   CLAIM_SUBMITTED,
   APPLICATION_CREATED,
   APPLICATION_STATUS_CHANGED,
+  UNSUBMITTED_APPLICATIONS,
 } from "@defra/grants-reporting-publisher";
 
 const snsClient = new SNSClient({ region: "eu-west-2" });
@@ -204,6 +205,56 @@ try {
 } catch (error) {
   console.error("Failed to publish event:", error.message);
 }
+```
+
+### Unsubmitted Applications (`UNSUBMITTED_APPLICATIONS`)
+
+Use this event type to report a snapshot of the applications that have been started but not yet submitted. Each snapshot is the full list, and replaces the previous one. An empty `applications` list means there are none.
+
+```javascript
+const unsubmittedApplicationsEvent = {
+  eventData: {
+    eventType: UNSUBMITTED_APPLICATIONS,
+    applications: [
+      {
+        applicationType: "woodland",
+        applicationId: "ABC-123-XYZ", // optional
+        sbi: "106284736",
+        grantVersion: "1.2.0",
+        createdAt: "2026-11-02T09:14:22.000Z",
+        lastModifiedAt: "2026-12-13T16:40:05.000Z",
+      },
+    ],
+  },
+};
+
+try {
+  const { messageId } = await publishReportingEvent(
+    unsubmittedApplicationsEvent,
+    config,
+  );
+  console.log(`Event published with Message ID: ${messageId}`);
+} catch (error) {
+  console.error("Failed to publish event:", error.message);
+}
+```
+
+#### Sending a snapshot in batches
+
+A snapshot that is too large for one message can be split over several events. Give every event of the snapshot the same `snapshotId`, its `batchNumber` (starting at 1) and the `batchCount`. Send all three fields or none of them: an event without them is treated as a whole snapshot.
+
+```javascript
+const firstBatchOfThree = {
+  eventData: {
+    eventType: UNSUBMITTED_APPLICATIONS,
+    snapshotId: "0b9f6c1e-6a52-4d0e-9a57-3c1f4f1f7d11",
+    batchNumber: 1,
+    batchCount: 3,
+    applications: [
+      // up to as many applications as fit in one message
+    ],
+  },
+};
 ```
 
 ## Validation Only
