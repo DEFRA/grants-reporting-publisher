@@ -5,6 +5,7 @@ import {
   APPLICATION_CREATED,
   APPLICATION_STATUS_CHANGED,
   CLAIM_SUBMITTED,
+  UNSUBMITTED_APPLICATIONS,
 } from "./constants.js";
 
 const MAX_30 = 30;
@@ -82,6 +83,25 @@ const applicationCreatedEventSchema = Joi.object({
   applicationPayload: Joi.object().required(),
 });
 
+const unsubmittedApplicationsEventSchema = Joi.object({
+  snapshotId: Joi.string().max(MAX_50),
+  batchNumber: Joi.number().integer().min(1).max(Joi.ref("batchCount")),
+  batchCount: Joi.number().integer().min(1),
+  applications: Joi.array()
+    .items(
+      Joi.object({
+        applicationType: Joi.string().required(),
+        applicationId: Joi.string().optional(),
+        sbi: accountId.required(),
+        crn: accountId.optional(),
+        grantVersion: Joi.string().required(),
+        createdAt: Joi.date().iso().required(),
+        lastModifiedAt: Joi.date().iso().required(),
+      }),
+    )
+    .required(),
+}).and("snapshotId", "batchNumber", "batchCount");
+
 export const eventSchema = Joi.object({
   correlationId: Joi.string().max(MAX_50).required(),
   datetime: Joi.date().iso().required(),
@@ -96,6 +116,7 @@ export const eventSchema = Joi.object({
         CLAIM_SUBMITTED,
         APPLICATION_CREATED,
         APPLICATION_STATUS_CHANGED,
+        UNSUBMITTED_APPLICATIONS,
       )
       .required(),
   })
@@ -113,6 +134,9 @@ export const eventSchema = Joi.object({
     })
     .when(Joi.object({ eventType: APPLICATION_STATUS_CHANGED }).unknown(), {
       then: applicationStatusChangedEventSchema,
+    })
+    .when(Joi.object({ eventType: UNSUBMITTED_APPLICATIONS }).unknown(), {
+      then: unsubmittedApplicationsEventSchema,
     })
     .unknown()
     .required(),

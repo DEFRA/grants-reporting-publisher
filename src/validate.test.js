@@ -5,6 +5,7 @@ import {
   APPLICATION_CREATED,
   APPLICATION_STATUS_CHANGED,
   CLAIM_SUBMITTED,
+  UNSUBMITTED_APPLICATIONS,
 } from "./constants.js";
 
 const validBase = {
@@ -121,7 +122,7 @@ describe("validateReportingEvent", () => {
       });
       expect(result.valid).toBe(false);
       expect(result.errors).toContain(
-        '"eventData.eventType" must be one of [AGREEMENT_CREATED, AGREEMENT_STATUS_CHANGED, CLAIM_SUBMITTED, APPLICATION_CREATED, APPLICATION_STATUS_CHANGED]',
+        '"eventData.eventType" must be one of [AGREEMENT_CREATED, AGREEMENT_STATUS_CHANGED, CLAIM_SUBMITTED, APPLICATION_CREATED, APPLICATION_STATUS_CHANGED, UNSUBMITTED_APPLICATIONS]',
       );
     });
 
@@ -1049,6 +1050,123 @@ describe("validateReportingEvent", () => {
       expect(result.valid).toBe(false);
       expect(result.errors).toContain(
         '"eventData.statusDate" must be in ISO 8601 date format',
+      );
+    });
+  });
+
+  describe("Unsubmitted applications events", () => {
+    const application = {
+      applicationType: "woodland",
+      applicationId: "ABC-123-XYZ",
+      sbi: "106284736",
+      grantVersion: "1.2.0",
+      createdAt: "2026-11-02T09:14:22.000Z",
+      lastModifiedAt: "2026-12-13T16:40:05.000Z",
+    };
+
+    const validate = (eventData) =>
+      validateReportingEvent({
+        ...validBase,
+        eventData: { eventType: UNSUBMITTED_APPLICATIONS, ...eventData },
+      });
+
+    test("accepts a whole snapshot sent as one event without batch fields", () => {
+      const result = validate({ applications: [application] });
+      expect(result.valid).toBe(true);
+    });
+
+    test("accepts one batch of a snapshot with all batch fields", () => {
+      const result = validate({
+        snapshotId: "0b9f6c1e-6a52-4d0e-9a57-3c1f4f1f7d11",
+        batchNumber: 2,
+        batchCount: 3,
+        applications: [application],
+      });
+      expect(result.valid).toBe(true);
+    });
+
+    test("accepts an empty applications list when there are no unsubmitted applications", () => {
+      const result = validate({ applications: [] });
+      expect(result.valid).toBe(true);
+    });
+
+    test("accepts an application without applicationId", () => {
+      const { applicationId: _, ...applicationWithoutId } = application;
+      const result = validate({ applications: [applicationWithoutId] });
+      expect(result.valid).toBe(true);
+    });
+
+    test("accepts an application with the optional crn", () => {
+      const result = validate({
+        applications: [{ ...application, crn: "1100014934" }],
+      });
+      expect(result.valid).toBe(true);
+    });
+
+    test("normalises the application dates (converts to Date objects)", () => {
+      const result = validate({ applications: [application] });
+      const [validated] = result.value.eventData.applications;
+      expect(validated.createdAt).toBeInstanceOf(Date);
+      expect(validated.lastModifiedAt).toBeInstanceOf(Date);
+    });
+
+    test("rejects Unsubmitted applications event if only some batch fields are sent", () => {
+      const result = validate({
+        snapshotId: "0b9f6c1e-6a52-4d0e-9a57-3c1f4f1f7d11",
+        applications: [application],
+      });
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        '"eventData" contains [snapshotId] without its required peers [batchNumber, batchCount]',
+      );
+    });
+
+    test("rejects Unsubmitted applications event if batchNumber is above batchCount", () => {
+      const result = validate({
+        snapshotId: "0b9f6c1e-6a52-4d0e-9a57-3c1f4f1f7d11",
+        batchNumber: 4,
+        batchCount: 3,
+        applications: [application],
+      });
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        '"eventData.batchNumber" must be less than or equal to ref:batchCount',
+      );
+    });
+
+    test("rejects Unsubmitted applications event if applications is missing", () => {
+      const result = validate({});
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain('"eventData.applications" is required');
+    });
+
+    test("rejects Unsubmitted applications event if an application is missing required fields", () => {
+      const result = validate({ applications: [{ applicationId: "ABC-123" }] });
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        '"eventData.applications[0].applicationType" is required',
+      );
+      expect(result.errors).toContain(
+        '"eventData.applications[0].sbi" is required',
+      );
+      expect(result.errors).toContain(
+        '"eventData.applications[0].grantVersion" is required',
+      );
+      expect(result.errors).toContain(
+        '"eventData.applications[0].createdAt" is required',
+      );
+      expect(result.errors).toContain(
+        '"eventData.applications[0].lastModifiedAt" is required',
+      );
+    });
+
+    test("rejects Unsubmitted applications event if lastModifiedAt is not a valid date", () => {
+      const result = validate({
+        applications: [{ ...application, lastModifiedAt: "invalid-date" }],
+      });
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        '"eventData.applications[0].lastModifiedAt" must be in ISO 8601 date format',
       );
     });
   });
